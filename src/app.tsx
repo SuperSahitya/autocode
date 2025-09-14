@@ -1,61 +1,38 @@
 import React, {useState} from 'react';
-import {Text, Box, useApp, useInput} from 'ink';
-import {getApiKey, setApiKey, CONFIG_PATH} from './config.js';
+import {Box, Text, useApp} from 'ink';
+import APIKeyInputCheck from './keyInput.js';
+import AgentChat from './agentChat.js';
 
-const ASCII = [
-	'             _                      _   ',
-	'            | |                    | |   ',
-	'  __ _ _   _| |_ ___   ___ ___   __| | ___ ',
-	' / _` | | | | __/ _ \\ / __/ _ \\ / _` |/ _ \\',
-	'| (_| | |_| | || (_) | (_| (_) | (_| |  __/',
-	' \\__,_|\\__,_|\\__\\___/ \\___\\___/ \\__,_|\\___|',
-].join('\n');
-
-export default function App() {
-	const [apiKey, setApiKeyState] = useState(() => getApiKey());
-	const [input, setInput] = useState('');
-	const [showPrompt, setShowPrompt] = useState(!apiKey);
+const App = () => {
 	const {exit} = useApp();
+	const [apiKey, setApiKey] = useState('');
+	const [inputFocus, setInputFocus] = useState<'apikey' | 'chat'>('apikey');
 
-	useInput((inputKey, key) => {
-		if (!showPrompt) return;
-		if (key.return) {
-			if (input.trim()) {
-				setApiKey(input.trim());
-				setApiKeyState(input.trim());
-				setShowPrompt(false);
-			}
-		} else if (key.backspace || key.delete) {
-			setInput(i => i.slice(0, -1));
-		} else if (inputKey.length === 1) {
-			setInput(i => i + inputKey);
-		}
-	});
+	const handleApiKeyDone = (key: string) => {
+		setApiKey(key);
+		setInputFocus('chat');
+	};
+
+	const handleChatDone = () => {
+		exit();
+	};
 
 	return (
 		<Box flexDirection="column">
-			<Text color="cyan">{ASCII}</Text>
-			{!apiKey && showPrompt && (
-				<>
-					<Text>Enter your API key: {input}</Text>
-					<Text dimColor>
-						(It will be saved to{' '}
-						<Text underline color="blue">
-							{CONFIG_PATH}
-						</Text>
-						)
-					</Text>
-				</>
-			)}
+			<APIKeyInputCheck
+				onDone={handleApiKeyDone}
+				focus={inputFocus === 'apikey'}
+				apiKey={apiKey}
+			/>
 			{apiKey && (
-				<Text color="green">
-					API key loaded from{' '}
-					<Text underline color="blue">
-						{CONFIG_PATH}
-					</Text>
-					. Ready!
-				</Text>
+				<AgentChat
+					onDone={handleChatDone}
+					focus={inputFocus === 'chat'}
+					apiKey={apiKey}
+				/>
 			)}
 		</Box>
 	);
-}
+};
+
+export default App;
